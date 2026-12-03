@@ -60,8 +60,8 @@ all: main-build
 main-build: Buzz.elf secondary-outputs
 
 # Tool invocations
-Buzz.elf Buzz.map: $(OBJS) $(USER_OBJS) C:\Users\alexv\Documents\proyectos\ sed\Buzz\Buzz\STM32F411VETX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "Buzz.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"C:\Users\alexv\Documents\proyectos sed\Buzz\Buzz\STM32F411VETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="Buzz.map" -Wl,--gc-sections -static -z noexecstack --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Buzz.elf Buzz.map: $(OBJS) $(USER_OBJS) C:\Users\alexv\Documents\GitHub\SED_G31_MICROS\Buzz\STM32F411VETX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-gcc -o "Buzz.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"C:\Users\alexv\Documents\GitHub\SED_G31_MICROS\Buzz\STM32F411VETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="Buzz.map" -Wl,--gc-sections -static -z noexecstack --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 
