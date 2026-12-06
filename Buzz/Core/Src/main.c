@@ -22,13 +22,14 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include "preguntas.h" //fichero del formato de preguntas
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
-/* Estructura para almacenar la info de una pregunta*/
-typedef struct
+/* Estructura antigua, sustituida por el fichero preguntas.h, eliminar*/
+/*typedef struct
 {
     char pregunta[100]; // La pregunta
     char respuestaA[50]; // Opción A
@@ -36,7 +37,7 @@ typedef struct
     char respuestaC[50]; // Opción C
     char respuestaD[50]; // Opción D
     uint8_t correcta; // Número de la respuesta correcta (1=A, etc)
-} pregunta_t;
+} pregunta_t;*/
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -52,9 +53,10 @@ typedef struct
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-/*Pregunta de prueba actual*/
+/*Pregunta de prueba utilizada durante el desarrollo*/
 pregunta_t pregunta_actual =
 {
+	1, // añadido nivel de pregunta
     "¿Cual es la capital de Espana?",
     "Paris",
     "Madrid",
@@ -62,7 +64,7 @@ pregunta_t pregunta_actual =
     "Berlin",
     2
 };
-
+/*Respuesta del jugador, fijada manualmente para realizar pruebas*/
 uint8_t respuesta_jugador = 1;
 /* USER CODE END PV */
 
