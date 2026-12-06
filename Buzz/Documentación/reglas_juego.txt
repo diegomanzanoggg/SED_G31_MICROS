@@ -1,0 +1,63 @@
+PROYECTO BUZZ QUIZ - REGLAS DEL JUEGO
+
+Número máximo de jugadores:
+- 3 jugadores.
+
+Registro de jugadores:
+- Cada jugador se registra pulsando su botón BUZZ antes de iniciar la partida.
+- Se pueden registrar entre 1 y 3 jugadores.
+
+Inicio de partida:
+- Se utiliza el botón USER integrado de la placa (PA0).
+
+Tipos de preguntas:
+
+1) Preguntas normales
+
+- Todos los jugadores responden simultáneamente.
+- Cada jugador utiliza sus botones A/B/C/D.
+- La pregunta finaliza cuando:
+    - Todos los jugadores han respondido.
+    - Se agota el tiempo.
+
+Tiempo por pregunta:
+- 10 segundos.
+
+2) Preguntas rápidas
+
+- Se activa el LED_BUZZ_LISTO.
+- Los jugadores compiten por pulsar primero su botón BUZZ.
+- El primer jugador obtiene el turno de respuesta.
+- Los demás jugadores quedan temporalmente bloqueados.
+
+Puntuación prevista:
+
+Preguntas normales:
+- Pendiente de implementación definitiva.
+- Se premiará la rapidez de respuesta.
+
+Preguntas rápidas:
+- Respuesta correcta: +3 puntos.
+- Respuesta incorrecta: -1 punto.
+
+Sistema de rebote:
+- Pendiente de estudio.
+- Si el jugador falla, podría permitirse que los demás vuelvan a pulsar BUZZ.
+
+Dificultades:
+- Nivel 1: Fácil.
+- Nivel 2: Medio.
+- Nivel 3: Difícil.
+
+Sistema de preguntas:
+
+- Las preguntas aparecerán en orden aleatorio.
+- No se repetirán preguntas durante una misma partida.
+- Las respuestas A/B/C/D podrán reordenarse aleatoriamente.
+- La posición de la respuesta correcta se actualizará automáticamente.
+
+Características futuras:
+- Aleatorización de preguntas.
+- Aleatorización de respuestas.
+- Conservación automática de la respuesta correcta tras la mezcla.
+- Pantalla final de puntuaciones.
