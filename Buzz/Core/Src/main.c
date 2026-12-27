@@ -28,16 +28,6 @@
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
-/* Estructura antigua, sustituida por el fichero preguntas.h, eliminar*/
-/*typedef struct
-{
-    char pregunta[100]; // La pregunta
-    char respuestaA[50]; // Opción A
-    char respuestaB[50]; // Opción B
-    char respuestaC[50]; // Opción C
-    char respuestaD[50]; // Opción D
-    uint8_t correcta; // Número de la respuesta correcta (1=A, etc)
-} pregunta_t;*/
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -64,6 +54,17 @@ pregunta_t pregunta_actual;
  */
 uint8_t respuesta_j1 = 0;
 uint8_t respuesta_j2 = 0;
+
+/* Instante en el que comienza la pregunta, en milisegundos */
+uint32_t tiempo_inicio = 0;
+
+/* Tiempo que tarda cada jugador en responder, en milisegundos */
+uint32_t tiempo_respuesta_j1 = 0;
+
+uint32_t tiempo_respuesta_j2 = 0;
+/* Indica qué jugador ha respondido primero.
+ * 0 = Ninguno, 1 = Jugador 1, 2 = Jugador 2 */
+uint8_t primer_jugador = 0;
 
 /* USER CODE END PV */
 
@@ -110,8 +111,11 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
-  /* Cargar la primera pregunta del banco almacenado en preguntas.c */
+  /* Cargar la primera pregunta del banco */
   pregunta_actual = preguntas[0];
+
+  /* Registrar el instante en el que comienza la pregunta */
+  tiempo_inicio = HAL_GetTick();
 
   /* USER CODE END 2 */
 
@@ -124,57 +128,87 @@ int main(void)
        * LECTURA DE RESPUESTAS DEL JUGADOR 1
        * ========================================================= */
 
-      /* Solo aceptar una respuesta si todavía no ha respondido */
-      if (respuesta_j1 == 0)
-      {
-          if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 1;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 2;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 3;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 4;
-          }
-      }
+	  /* Leer la respuesta del jugador 1 si todavía no ha respondido */
+	  if (respuesta_j1 == 0)
+	  {
+	      if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j1 = 1;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
+	      {
+	         respuesta_j1 = 2;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j1 = 3;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j1 = 4;
+	      }
+
+	      /* Registrar el tiempo únicamente cuando se detecta una respuesta */
+	      if (respuesta_j1 != 0)
+	      {        tiempo_respuesta_j1 = HAL_GetTick() - tiempo_inicio;
+	      }
+	  }
 
       /* =========================================================
        * LECTURA DE RESPUESTAS DEL JUGADOR 2
        * ========================================================= */
 
-      /* Solo aceptar una respuesta si todavía no ha respondido */
-      if (respuesta_j2 == 0)
-      {
-          if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 1;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 2;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 3;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 4;
-          }
-      }
+	  /* Leer la respuesta del jugador 2 si todavía no ha respondido */
+	  if (respuesta_j2 == 0)
+	  {
+	      if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j2 = 1;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j2 = 2;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j2 = 3;
+	      }
+	      else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
+	      {
+	          respuesta_j2 = 4;
+	      }
+
+	      /* Registrar el tiempo únicamente cuando se detecta una respuesta */
+	      if (respuesta_j2 != 0)
+	      {        tiempo_respuesta_j2 = HAL_GetTick() - tiempo_inicio;
+	      }
+	  }
 
       /* =========================================================
        * COMPROBACIÓN DE RESPUESTAS
        * ========================================================= */
 
-      /* Mostrar resultado del jugador 1 cuando haya respondido */
+	  /* Determinar qué jugador ha respondido primero.
+	   * Solo se establece cuando ambos han contestado.
+	   */
+	  if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
+	  {
+	      if (tiempo_respuesta_j1 < tiempo_respuesta_j2)
+	      {
+	          primer_jugador = 1;
+	      }
+	      else if (tiempo_respuesta_j2 < tiempo_respuesta_j1)
+	      {
+	          primer_jugador = 2;
+	      }
+	      else
+	      {
+	          /* Ambos tiempos son iguales con resolución de 1 ms */
+	          primer_jugador = 0;
+	      }
+	  }
+
+      /* Mostrar resultado del jugador 1 cuando haya respondido antes */
       if (respuesta_j1 != 0)
       {
           if (respuesta_j1 == pregunta_actual.correcta)
@@ -187,7 +221,7 @@ int main(void)
           }
       }
 
-      /* Mostrar resultado del jugador 2 cuando haya respondido */
+      /* Mostrar resultado del jugador 2 cuando haya respondido antes */
       if (respuesta_j2 != 0)
       {
           if (respuesta_j2 == pregunta_actual.correcta)
