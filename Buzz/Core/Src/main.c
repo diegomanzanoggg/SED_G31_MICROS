@@ -53,19 +53,18 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-/*Pregunta de prueba utilizada durante el desarrollo*/
-pregunta_t pregunta_actual =
-{
-	1, // añadido nivel de pregunta
-    "¿Cual es la capital de Espana?",
-    "Paris",
-    "Madrid",
-    "Roma",
-    "Berlin",
-    2
-};
-/*Respuesta del jugador, fijada manualmente para realizar pruebas*/
-uint8_t respuesta_jugador = 1;
+
+/* Almacena la pregunta que se está utilizando actualmente.
+ * Su contenido se cargará desde el banco de preguntas*/
+pregunta_t pregunta_actual;
+
+/* Respuestas seleccionadas por cada jugador.
+ * 0 = Sin responder.
+ * 1 = A, 2 = B, 3 = C, 4 = D.
+ */
+uint8_t respuesta_j1 = 0;
+uint8_t respuesta_j2 = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -111,6 +110,8 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
+  /* Cargar la primera pregunta del banco almacenado en preguntas.c */
+  pregunta_actual = preguntas[0];
 
   /* USER CODE END 2 */
 
@@ -119,22 +120,85 @@ int main(void)
   /*Prueba comprobar si respuesta seleccionada es correcta*/
   while (1)
   {
-	  /* Comprobar si la respuesta seleccionada es correcta */
-	  if(respuesta_jugador == pregunta_actual.correcta)
-	  {
-	      /* Respuesta correcta: Encender LED verde y apagar LED rojo*/
-	      HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
-	      HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
-	  }
-	  else
-	  {
-	      /* Respuesta incorrecta: Encender LED rojo y apagar LED verde */
-	      HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
-	      HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
-	  }
-    /* USER CODE END WHILE */
+      /* =========================================================
+       * LECTURA DE RESPUESTAS DEL JUGADOR 1
+       * ========================================================= */
 
-    /* USER CODE BEGIN 3 */
+      /* Solo aceptar una respuesta si todavía no ha respondido */
+      if (respuesta_j1 == 0)
+      {
+          if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j1 = 1;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j1 = 2;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j1 = 3;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j1 = 4;
+          }
+      }
+
+      /* =========================================================
+       * LECTURA DE RESPUESTAS DEL JUGADOR 2
+       * ========================================================= */
+
+      /* Solo aceptar una respuesta si todavía no ha respondido */
+      if (respuesta_j2 == 0)
+      {
+          if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j2 = 1;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j2 = 2;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j2 = 3;
+          }
+          else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
+          {
+              respuesta_j2 = 4;
+          }
+      }
+
+      /* =========================================================
+       * COMPROBACIÓN DE RESPUESTAS
+       * ========================================================= */
+
+      /* Mostrar resultado del jugador 1 cuando haya respondido */
+      if (respuesta_j1 != 0)
+      {
+          if (respuesta_j1 == pregunta_actual.correcta)
+          {
+              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
+          }
+          else
+          {
+              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
+          }
+      }
+
+      /* Mostrar resultado del jugador 2 cuando haya respondido */
+      if (respuesta_j2 != 0)
+      {
+          if (respuesta_j2 == pregunta_actual.correcta)
+          {
+              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
+          }
+          else
+          {
+              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
+          }
+      }
   }
   /* USER CODE END 3 */
 }
@@ -198,17 +262,52 @@ static void MX_GPIO_Init(void)
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
+  __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, LED_VERDE_Pin|LED_ROJO_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOE, LED_BUZZ_J1_Pin|LED_BUZZ_J2_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : LED_VERDE_Pin LED_ROJO_Pin */
-  GPIO_InitStruct.Pin = LED_VERDE_Pin|LED_ROJO_Pin;
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOD, LED_VERDE_Pin|LED_NARANJA_Pin|LED_ROJO_Pin|LED_AZUL_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pins : BUZZ_J1_Pin BUZZ_J2_Pin */
+  GPIO_InitStruct.Pin = BUZZ_J1_Pin|BUZZ_J2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : RESP_A_J1_Pin RESP_B_J1_Pin RESP_C_J1_Pin RESP_D_J1_Pin
+                           RESP_A_J2_Pin */
+  GPIO_InitStruct.Pin = RESP_A_J1_Pin|RESP_B_J1_Pin|RESP_C_J1_Pin|RESP_D_J1_Pin
+                          |RESP_A_J2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : LED_BUZZ_J1_Pin LED_BUZZ_J2_Pin */
+  GPIO_InitStruct.Pin = LED_BUZZ_J1_Pin|LED_BUZZ_J2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : RESP_B_J2_Pin RESP_C_J2_Pin RESP_D_J2_Pin */
+  GPIO_InitStruct.Pin = RESP_B_J2_Pin|RESP_C_J2_Pin|RESP_D_J2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : LED_VERDE_Pin LED_NARANJA_Pin LED_ROJO_Pin LED_AZUL_Pin */
+  GPIO_InitStruct.Pin = LED_VERDE_Pin|LED_NARANJA_Pin|LED_ROJO_Pin|LED_AZUL_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(BUZZ_J1_EXTI_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(BUZZ_J1_EXTI_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

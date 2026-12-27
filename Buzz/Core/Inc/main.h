@@ -57,10 +57,40 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BUZZ_J1_Pin GPIO_PIN_7
+#define BUZZ_J1_GPIO_Port GPIOE
+#define BUZZ_J1_EXTI_IRQn EXTI9_5_IRQn
+#define BUZZ_J2_Pin GPIO_PIN_8
+#define BUZZ_J2_GPIO_Port GPIOE
+#define BUZZ_J2_EXTI_IRQn EXTI9_5_IRQn
+#define RESP_A_J1_Pin GPIO_PIN_9
+#define RESP_A_J1_GPIO_Port GPIOE
+#define RESP_B_J1_Pin GPIO_PIN_10
+#define RESP_B_J1_GPIO_Port GPIOE
+#define LED_BUZZ_J1_Pin GPIO_PIN_11
+#define LED_BUZZ_J1_GPIO_Port GPIOE
+#define LED_BUZZ_J2_Pin GPIO_PIN_12
+#define LED_BUZZ_J2_GPIO_Port GPIOE
+#define RESP_C_J1_Pin GPIO_PIN_13
+#define RESP_C_J1_GPIO_Port GPIOE
+#define RESP_D_J1_Pin GPIO_PIN_14
+#define RESP_D_J1_GPIO_Port GPIOE
+#define RESP_A_J2_Pin GPIO_PIN_15
+#define RESP_A_J2_GPIO_Port GPIOE
+#define RESP_B_J2_Pin GPIO_PIN_8
+#define RESP_B_J2_GPIO_Port GPIOD
+#define RESP_C_J2_Pin GPIO_PIN_9
+#define RESP_C_J2_GPIO_Port GPIOD
+#define RESP_D_J2_Pin GPIO_PIN_10
+#define RESP_D_J2_GPIO_Port GPIOD
 #define LED_VERDE_Pin GPIO_PIN_12
 #define LED_VERDE_GPIO_Port GPIOD
+#define LED_NARANJA_Pin GPIO_PIN_13
+#define LED_NARANJA_GPIO_Port GPIOD
 #define LED_ROJO_Pin GPIO_PIN_14
 #define LED_ROJO_GPIO_Port GPIOD
+#define LED_AZUL_Pin GPIO_PIN_15
+#define LED_AZUL_GPIO_Port GPIOD
 
 /* USER CODE BEGIN Private defines */
 
