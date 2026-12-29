@@ -18,12 +18,21 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
+#include <stdio.h>
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
 #include "preguntas.h" //fichero del formato de preguntas
 #include "juego.h"  // Definición de los estados de la máquina del juego
+
+//PARA MOSTRAR EN CONSOLA DURANTE LAS PRUEBAS ------BORRAR DESPUES----
+int __io_putchar(int ch)
+{
+	ITM_SendChar((uint32_t)ch);
+	return ch;
+}
+// PARA MOSTRAR EN CONSOLA DURANTE LAS PRUEBAS -------BORRAR DESPUES-----
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -37,6 +46,7 @@
 /* Tiempo máximo disponible para responder una pregunta en milisegundos: 10000 ms = 10 segundos.
  */
 #define TIEMPO_MAX_RESPUESTA 10000U
+#define TIEMPO_MOSTRAR_RESULTADO 2000U
 
 /* USER CODE END PD */
 
@@ -52,6 +62,9 @@
 /* Almacena la pregunta que se está utilizando actualmente.
  * Su contenido se cargará desde el banco de preguntas*/
 pregunta_t pregunta_actual;
+
+uint32_t indice_pregunta = 0;
+uint32_t tiempo_inicio_resultado = 0;
 
 /* Respuestas seleccionadas por cada jugador.
  * 0 = Sin responder.
@@ -127,9 +140,6 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
-  /* Cargar la primera pregunta del banco */
-  pregunta_actual = preguntas[0];
-
   /* Registrar el instante en el que comienza la pregunta
   tiempo_inicio = HAL_GetTick();*/
 
@@ -148,28 +158,12 @@ int main(void)
            * ===================================================== */
           case ESTADO_INICIO:
 
-              /* Reiniciar las respuestas de ambos jugadores */
-              respuesta_j1 = 0;
-              respuesta_j2 = 0;
-
-              /* Reiniciar los tiempos de respuesta */
-              tiempo_respuesta_j1 = 0;
-              tiempo_respuesta_j2 = 0;
-
-              /* Reiniciar las variables de control */
-              primer_jugador = 0;
-              pregunta_activa = 1;
-
-              /* Apagar los LEDs de resultado */
-              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
-              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
-
-              /* Registrar el instante de inicio de la pregunta */
-              tiempo_inicio = HAL_GetTick();
-
-              /* Pasar a la pregunta normal de prueba */
-              estado_actual = ESTADO_PREGUNTA_NORMAL;
+              indice_pregunta = 0;
+              puntos_j1 = 0;
+              puntos_j2 = 0;
+              estado_actual = ESTADO_CARGAR_PREGUNTA;
               break;
+
 
 
           /* =====================================================
@@ -351,9 +345,58 @@ int main(void)
               /* Pasar al estado de mostrar resultados.
                * La suma por aciertos es provisional
                */
+              tiempo_inicio_resultado = HAL_GetTick();
               estado_actual = ESTADO_MOSTRAR_RESULTADO;
 
               break;
+
+          case ESTADO_CARGAR_PREGUNTA:
+        	  pregunta_actual = preguntas[indice_pregunta];
+
+        	  // PARA VER LAS PREGUNTAS Y RESPUESTAS POR CONSOLA ----BORRAR DESPUES---
+        	  printf("\r\nPregunta %lu\r\n", (unsigned long)(indice_pregunta + 1U));
+        	  printf("%s\r\n", pregunta_actual.pregunta);
+        	  printf("A) %s\r\n", pregunta_actual.respuestaA);
+        	  printf("B) %s\r\n", pregunta_actual.respuestaB);
+        	  printf("C) %s\r\n", pregunta_actual.respuestaC);
+        	  printf("D) %s\r\n", pregunta_actual.respuestaD);
+        	  fflush(stdout);
+        	  // PARA VER LAS PREGUNTAS Y RESPUESTAS POR CONSOLA ------BORRAR DESPUES----
+
+        	  respuesta_j1 = 0;
+        	  respuesta_j2 = 0;
+        	  tiempo_respuesta_j1 = 0;
+        	  tiempo_respuesta_j2 = 0;
+        	  primer_jugador = 0;
+        	  pregunta_activa = 1;
+
+        	  // reinicio de los leds de la placa al cargar una pregunta
+        	  HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
+        	  HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
+
+        	  // reinicio de los tiempos al cargar una pregunta
+        	  tiempo_inicio = HAL_GetTick();
+        	  estado_actual = ESTADO_PREGUNTA_NORMAL;
+        	  break;
+
+          case ESTADO_MOSTRAR_RESULTADO:
+        	  if((HAL_GetTick() - tiempo_inicio_resultado) >= TIEMPO_MOSTRAR_RESULTADO)
+        	  {
+        		  if(indice_pregunta + 1U < NUM_PREGUNTAS)
+        		  {
+        			  indice_pregunta++;
+        			  estado_actual = ESTADO_CARGAR_PREGUNTA;
+        		  }
+        		  else
+        		  {
+        			  estado_actual = ESTADO_FIN_PARTIDA;
+        		  }
+        	  }
+        	  break;
+
+          case ESTADO_FIN_PARTIDA:
+        	  break;
+
 
 
           /* =====================================================
