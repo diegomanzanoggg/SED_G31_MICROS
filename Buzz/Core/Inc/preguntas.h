@@ -27,9 +27,12 @@ typedef struct
 } pregunta_t;
 
 /* Banco de preguntas disponible */
-extern pregunta_t preguntas[];
+extern const pregunta_t preguntas[];
 
 /* Numero total de preguntas almacenadas */
 extern const uint32_t NUM_PREGUNTAS;
+
+/* funcion para la seleccion de preguntas */
+uint32_t Preguntas_Seleccionar(uint32_t *seleccion, uint32_t cantidad, uint8_t nivel);
 
 #endif /* INC_PREGUNTAS_H_ */

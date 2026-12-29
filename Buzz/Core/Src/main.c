@@ -47,6 +47,15 @@ int __io_putchar(int ch)
  */
 #define TIEMPO_MAX_RESPUESTA 10000U
 #define TIEMPO_MOSTRAR_RESULTADO 2000U
+/*preguntas por partida */
+#define PREGUNTAS_POR_PARTIDA 5U
+
+/*definiciones para el nivel de dificultad en la partida*/
+#define NIVEL_FACIL 1U
+#define NIVEL_MEDIO 2U
+#define NIVEL_DIFICIL 3U
+
+
 
 /* USER CODE END PD */
 
@@ -64,6 +73,8 @@ int __io_putchar(int ch)
 pregunta_t pregunta_actual;
 
 uint32_t indice_pregunta = 0;
+uint32_t seleccion_preguntas[PREGUNTAS_POR_PARTIDA];
+uint32_t total_preguntas_partida = 0;
 uint32_t tiempo_inicio_resultado = 0;
 
 /* Respuestas seleccionadas por cada jugador.
@@ -161,7 +172,18 @@ int main(void)
               indice_pregunta = 0;
               puntos_j1 = 0;
               puntos_j2 = 0;
-              estado_actual = ESTADO_CARGAR_PREGUNTA;
+
+              /* carga de las preguntas de forma aleatoria */
+              total_preguntas_partida = Preguntas_Seleccionar(
+            		  seleccion_preguntas, PREGUNTAS_POR_PARTIDA, NIVEL_FACIL);
+
+              if (total_preguntas_partida > 0U){
+            	  estado_actual = ESTADO_CARGAR_PREGUNTA;
+              }
+              else{
+            	  estado_actual = ESTADO_FIN_PARTIDA;
+              }
+
               break;
 
 
@@ -351,7 +373,7 @@ int main(void)
               break;
 
           case ESTADO_CARGAR_PREGUNTA:
-        	  pregunta_actual = preguntas[indice_pregunta];
+        	  pregunta_actual = preguntas[seleccion_preguntas[indice_pregunta]];
 
         	  // PARA VER LAS PREGUNTAS Y RESPUESTAS POR CONSOLA ----BORRAR DESPUES---
         	  printf("\r\nPregunta %lu\r\n", (unsigned long)(indice_pregunta + 1U));
@@ -382,7 +404,7 @@ int main(void)
           case ESTADO_MOSTRAR_RESULTADO:
         	  if((HAL_GetTick() - tiempo_inicio_resultado) >= TIEMPO_MOSTRAR_RESULTADO)
         	  {
-        		  if(indice_pregunta + 1U < NUM_PREGUNTAS)
+        		  if(indice_pregunta + 1U < total_preguntas_partida)
         		  {
         			  indice_pregunta++;
         			  estado_actual = ESTADO_CARGAR_PREGUNTA;
