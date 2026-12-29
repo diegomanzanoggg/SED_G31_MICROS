@@ -78,6 +78,9 @@ uint8_t primer_jugador = 0;
  */
 uint8_t pregunta_activa = 1;
 
+/* Puntuación acumulada de cada jugador durante la partida*/
+int16_t puntos_j1 = 0;
+int16_t puntos_j2 = 0;
 
 /* USER CODE END PV */
 
@@ -312,9 +315,44 @@ int main(void)
            * ===================================================== */
           case ESTADO_CALCULAR_PUNTOS:
 
-              /* Estado pendiente de implementar.
-               * De momento conserva los resultados de la prueba.
+              /* Comprobar qué jugadores han acertado la pregunta */
+              if ((respuesta_j1 == pregunta_actual.correcta) &&
+                  (respuesta_j2 == pregunta_actual.correcta))
+              {
+                  /* Ambos han acertado: ordenar por tiempo de respuesta */
+                  if (tiempo_respuesta_j1 < tiempo_respuesta_j2)
+                  {
+                      puntos_j1 += 3;
+                      puntos_j2 += 2;
+                  }
+                  else if (tiempo_respuesta_j2 < tiempo_respuesta_j1)
+                  {
+                      puntos_j1 += 2;
+                      puntos_j2 += 3;
+                  }
+                  else
+                  {
+                      /* Empate: ambos reciben la máxima puntuación */
+                      puntos_j1 += 3;
+                      puntos_j2 += 3;
+                  }
+              }
+              else if (respuesta_j1 == pregunta_actual.correcta)
+              {
+                  /* Solo el jugador 1 ha acertado */
+                  puntos_j1 += 3;
+              }
+              else if (respuesta_j2 == pregunta_actual.correcta)
+              {
+                  /* Solo el jugador 2 ha acertado */
+                  puntos_j2 += 3;
+              }
+
+              /* Pasar al estado de mostrar resultados.
+               * La suma por aciertos es provisional
                */
+              estado_actual = ESTADO_MOSTRAR_RESULTADO;
+
               break;
 
 
