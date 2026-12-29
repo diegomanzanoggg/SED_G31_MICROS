@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include <string.h>
 #include "preguntas.h" //fichero del formato de preguntas
+#include "juego.h"  // Definición de los estados de la máquina del juego
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -126,8 +127,8 @@ int main(void)
   /* Cargar la primera pregunta del banco */
   pregunta_actual = preguntas[0];
 
-  /* Registrar el instante en el que comienza la pregunta */
-  tiempo_inicio = HAL_GetTick();
+  /* Registrar el instante en el que comienza la pregunta
+  tiempo_inicio = HAL_GetTick();*/
 
   /* USER CODE END 2 */
 
@@ -136,151 +137,195 @@ int main(void)
   /*Prueba comprobar si respuesta seleccionada es correcta*/
   while (1)
   {
-      /* =========================================================
-       * CONTROL DEL TIEMPO DE LA PREGUNTA
-       * ========================================================= */
-
-      /* Finalizar la pregunta si han transcurrido 10 segundos */
-      if ((HAL_GetTick() - tiempo_inicio) >= TIEMPO_MAX_RESPUESTA)
+      /* Máquina de estados principal del juego */
+      switch (estado_actual)
       {
-          pregunta_activa = 0;
-      }
+          /* =====================================================
+           * ESTADO INICIO
+           * ===================================================== */
+          case ESTADO_INICIO:
 
-      /* =========================================================
-       * LECTURA DE RESPUESTAS DEL JUGADOR 1
-       * ========================================================= */
+              /* Reiniciar las respuestas de ambos jugadores */
+              respuesta_j1 = 0;
+              respuesta_j2 = 0;
 
-      /* Solo aceptar una respuesta si el jugador 1 no ha respondido
-       * y la pregunta sigue activa.
-       */
-      if ((respuesta_j1 == 0) && (pregunta_activa == 1))
-      {
-          if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 1;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 2;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 3;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j1 = 4;
-          }
+              /* Reiniciar los tiempos de respuesta */
+              tiempo_respuesta_j1 = 0;
+              tiempo_respuesta_j2 = 0;
 
-          /* Guardar el tiempo de respuesta si se ha pulsado un botón */
-          if (respuesta_j1 != 0)
-          {
-              tiempo_respuesta_j1 = HAL_GetTick() - tiempo_inicio;
-          }
-      }
-
-      /* =========================================================
-       * LECTURA DE RESPUESTAS DEL JUGADOR 2
-       * ========================================================= */
-
-      /* Solo aceptar una respuesta si el jugador 2 no ha respondido
-       * y la pregunta sigue activa.
-       */
-      if ((respuesta_j2 == 0) && (pregunta_activa == 1))
-      {
-          if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 1;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 2;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 3;
-          }
-          else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
-          {
-              respuesta_j2 = 4;
-          }
-
-          /* Guardar el tiempo de respuesta si se ha pulsado un botón */
-          if (respuesta_j2 != 0)
-          {
-              tiempo_respuesta_j2 = HAL_GetTick() - tiempo_inicio;
-          }
-      }
-
-      /* =========================================================
-       * FINALIZACIÓN DE LA PREGUNTA
-       * ========================================================= */
-
-      /* Si ambos jugadores han respondido, finalizar la pregunta
-       * aunque todavía no hayan transcurrido los 10 segundos.
-       */
-      if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
-      {
-          pregunta_activa = 0;
-      }
-
-      /* =========================================================
-       * DETERMINAR EL JUGADOR MÁS RÁPIDO
-       * ========================================================= */
-
-      /* Comparar tiempos únicamente cuando ambos han respondido */
-      if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
-      {
-          if (tiempo_respuesta_j1 < tiempo_respuesta_j2)
-          {
-              primer_jugador = 1;
-          }
-          else if (tiempo_respuesta_j2 < tiempo_respuesta_j1)
-          {
-              primer_jugador = 2;
-          }
-          else
-          {
-              /* Empate: ambos tiempos son iguales */
+              /* Reiniciar las variables de control */
               primer_jugador = 0;
-          }
-      }
+              pregunta_activa = 1;
 
-      /* =========================================================
-       * COMPROBACIÓN DE RESPUESTAS
-       * ========================================================= */
+              /* Apagar los LEDs de resultado */
+              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
+              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
 
-      /* Comprobar la respuesta del jugador 1 */
-      if (respuesta_j1 != 0)
-      {
-          if (respuesta_j1 == pregunta_actual.correcta)
-          {
-              /* Respuesta correcta: encender LED verde */
-              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
-          }
-          else
-          {
-              /* Respuesta incorrecta: encender LED rojo */
-              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
-          }
-      }
+              /* Registrar el instante de inicio de la pregunta */
+              tiempo_inicio = HAL_GetTick();
 
-      /* Comprobar la respuesta del jugador 2 */
-      if (respuesta_j2 != 0)
-      {
-          if (respuesta_j2 == pregunta_actual.correcta)
-          {
-              /* Respuesta correcta: encender LED verde */
-              HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
-          }
-          else
-          {
-              /* Respuesta incorrecta: encender LED rojo */
-              HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
-          }
+              /* Pasar a la pregunta normal de prueba */
+              estado_actual = ESTADO_PREGUNTA_NORMAL;
+              break;
+
+
+          /* =====================================================
+           * ESTADO PREGUNTA NORMAL
+           * ===================================================== */
+          case ESTADO_PREGUNTA_NORMAL:
+
+              /* Comprobar si se ha agotado el tiempo de respuesta */
+              if ((HAL_GetTick() - tiempo_inicio) >= TIEMPO_MAX_RESPUESTA)
+              {
+                  pregunta_activa = 0;
+              }
+
+              /* ---------------------------------------------
+               * LECTURA DEL JUGADOR 1
+               * --------------------------------------------- */
+
+              if ((respuesta_j1 == 0) && (pregunta_activa == 1))
+              {
+                  if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j1 = 1;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j1 = 2;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j1 = 3;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j1 = 4;
+                  }
+
+                  /* Registrar el tiempo de respuesta del jugador 1 */
+                  if (respuesta_j1 != 0)
+                  {
+                      tiempo_respuesta_j1 = HAL_GetTick() - tiempo_inicio;
+                  }
+              }
+
+              /* ---------------------------------------------
+               * LECTURA DEL JUGADOR 2
+               * --------------------------------------------- */
+
+              if ((respuesta_j2 == 0) && (pregunta_activa == 1))
+              {
+                  if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j2 = 1;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j2 = 2;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j2 = 3;
+                  }
+                  else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
+                  {
+                      respuesta_j2 = 4;
+                  }
+
+                  /* Registrar el tiempo de respuesta del jugador 2 */
+                  if (respuesta_j2 != 0)
+                  {
+                      tiempo_respuesta_j2 = HAL_GetTick() - tiempo_inicio;
+                  }
+              }
+
+              /* ---------------------------------------------
+               * FINALIZACIÓN DE LA PREGUNTA
+               * --------------------------------------------- */
+
+              /* Finalizar si ambos jugadores han respondido */
+              if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
+              {
+                  pregunta_activa = 0;
+              }
+
+              /* Determinar qué jugador ha respondido primero */
+              if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
+              {
+                  if (tiempo_respuesta_j1 < tiempo_respuesta_j2)
+                  {
+                      primer_jugador = 1;
+                  }
+                  else if (tiempo_respuesta_j2 < tiempo_respuesta_j1)
+                  {
+                      primer_jugador = 2;
+                  }
+                  else
+                  {
+                      /* Empate en el tiempo de respuesta */
+                      primer_jugador = 0;
+                  }
+              }
+
+              /* ---------------------------------------------
+               * COMPROBACIÓN DE RESPUESTAS
+               * --------------------------------------------- */
+
+              /* Comprobar la respuesta del jugador 1 */
+              if (respuesta_j1 != 0)
+              {
+                  if (respuesta_j1 == pregunta_actual.correcta)
+                  {
+                      HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
+                  }
+                  else
+                  {
+                      HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
+                  }
+              }
+
+              /* Comprobar la respuesta del jugador 2 */
+              if (respuesta_j2 != 0)
+              {
+                  if (respuesta_j2 == pregunta_actual.correcta)
+                  {
+                      HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
+                  }
+                  else
+                  {
+                      HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
+                  }
+              }
+
+              /* Cuando termina la pregunta, pasar al siguiente estado */
+              if (pregunta_activa == 0)
+              {
+                  estado_actual = ESTADO_CALCULAR_PUNTOS;
+              }
+
+              break;
+
+
+          /* =====================================================
+           * ESTADO CALCULAR PUNTOS
+           * ===================================================== */
+          case ESTADO_CALCULAR_PUNTOS:
+
+              /* Estado pendiente de implementar.
+               * De momento conserva los resultados de la prueba.
+               */
+              break;
+
+
+          /* =====================================================
+           * RESTO DE ESTADOS
+           * ===================================================== */
+          default:
+              /* Los demás estados se implementarán progresivamente */
+              break;
       }
-  }
-  /* USER CODE END 3 */
+  }  /* USER CODE END 3 */
 }
 
 /**
