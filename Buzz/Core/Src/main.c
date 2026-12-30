@@ -43,10 +43,15 @@ int __io_putchar(int ch)
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-/* Tiempo máximo disponible para responder una pregunta en milisegundos: 10000 ms = 10 segundos.
- */
+/* Tiempo máximo para responder una pregunta */
 #define TIEMPO_MAX_RESPUESTA 10000U
-#define TIEMPO_MOSTRAR_RESULTADO 2000U
+
+/* Tiempo durante el que se muestra la respuesta correcta */
+#define TIEMPO_MOSTRAR_RESULTADO 5000U
+
+/* Tiempo durante el que se muestran las puntuaciones */
+#define TIEMPO_MOSTRAR_PUNTUACIONES 5000U
+
 /*preguntas por partida */
 #define PREGUNTAS_POR_PARTIDA 5U
 
@@ -76,6 +81,7 @@ uint32_t indice_pregunta = 0;
 uint32_t seleccion_preguntas[PREGUNTAS_POR_PARTIDA];
 uint32_t total_preguntas_partida = 0;
 uint32_t tiempo_inicio_resultado = 0;
+uint32_t tiempo_inicio_puntuaciones = 0;
 
 /* Respuestas seleccionadas por cada jugador.
  * 0 = Sin responder.
@@ -105,6 +111,12 @@ uint8_t pregunta_activa = 1;
 /* Puntuación acumulada de cada jugador durante la partida*/
 int16_t puntos_j1 = 0;
 int16_t puntos_j2 = 0;
+
+/* Controla que la respuesta correcta se imprima una sola vez */
+uint8_t mostrar_resultado_pendiente = 0;
+
+/* Controla que las puntuaciones se impriman una sola vez */
+uint8_t mostrar_puntuaciones_pendiente = 0;
 
 /* USER CODE END PV */
 
@@ -364,10 +376,26 @@ int main(void)
                   puntos_j2 += 3;
               }
 
-              /* Pasar al estado de mostrar resultados.
-               * La suma por aciertos es provisional
-               */
+              /* Registrar el inicio de la visualización del resultado */
               tiempo_inicio_resultado = HAL_GetTick();
+
+              /* Preparar la impresión de la respuesta correcta */
+              mostrar_resultado_pendiente = 1;
+
+              /* Pasar al estado que muestra la respuesta correcta */
+              estado_actual = ESTADO_MOSTRAR_RESULTADO;
+
+              break;
+
+              /* Mostrar las puntuaciones acumuladas en la consola SWV.
+               * Esta información se utiliza para comprobar el funcionamiento
+               * del sistema de puntuación durante las pruebas.
+               */
+              printf("\r\nPUNTUACIONES ACTUALES\r\n");
+              printf("Jugador 1: %d puntos\r\n", puntos_j1);
+              printf("Jugador 2: %d puntos\r\n", puntos_j2);
+              fflush(stdout);
+
               estado_actual = ESTADO_MOSTRAR_RESULTADO;
 
               break;
@@ -402,19 +430,94 @@ int main(void)
         	  break;
 
           case ESTADO_MOSTRAR_RESULTADO:
-        	  if((HAL_GetTick() - tiempo_inicio_resultado) >= TIEMPO_MOSTRAR_RESULTADO)
-        	  {
-        		  if(indice_pregunta + 1U < total_preguntas_partida)
-        		  {
-        			  indice_pregunta++;
-        			  estado_actual = ESTADO_CARGAR_PREGUNTA;
-        		  }
-        		  else
-        		  {
-        			  estado_actual = ESTADO_FIN_PARTIDA;
-        		  }
-        	  }
-        	  break;
+
+              /* Mostrar la respuesta correcta una sola vez al entrar
+               * en este estado, durante los primeros instantes.
+               */
+              if (mostrar_resultado_pendiente == 1)
+              {
+                  printf("\r\nRESPUESTA CORRECTA\r\n");
+
+                  /* Identificar la opción correcta de la pregunta actual */
+                  switch (pregunta_actual.correcta)
+                  {
+                      case 1:
+                          printf("A) %s\r\n", pregunta_actual.respuestaA);
+                          break;
+
+                      case 2:
+                          printf("B) %s\r\n", pregunta_actual.respuestaB);
+                          break;
+
+                      case 3:
+                          printf("C) %s\r\n", pregunta_actual.respuestaC);
+                          break;
+
+                      case 4:
+                          printf("D) %s\r\n", pregunta_actual.respuestaD);
+                          break;
+
+                      default:
+                          printf("Respuesta no disponible\r\n");
+                          break;
+                  }
+
+                  fflush(stdout);
+
+                  /* Evitar imprimir repetidamente en cada vuelta del while */
+                  mostrar_resultado_pendiente = 0;
+              }
+
+              /* Mantener el resultado durante 5 segundos */
+              if ((HAL_GetTick() - tiempo_inicio_resultado) >= TIEMPO_MOSTRAR_RESULTADO)
+              {
+                  /* Apagar los LEDs de resultado */
+                  HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
+                  HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
+
+                  /* Preparar la visualización de puntuaciones */
+                  tiempo_inicio_puntuaciones = HAL_GetTick();
+                  mostrar_puntuaciones_pendiente = 1;
+
+                  estado_actual = ESTADO_MOSTRAR_PUNTUACIONES;
+              }
+
+              break;
+
+          case ESTADO_MOSTRAR_PUNTUACIONES:
+
+              /* Mostrar las puntuaciones una sola vez */
+              if (mostrar_puntuaciones_pendiente == 1)
+              {
+                  printf("\r\nPUNTUACIONES ACUMULADAS\r\n");
+                  printf("Jugador 1: %d puntos\r\n", puntos_j1);
+                  printf("Jugador 2: %d puntos\r\n", puntos_j2);
+
+                  fflush(stdout);
+
+                  /* Evitar repetir el mensaje continuamente */
+                  mostrar_puntuaciones_pendiente = 0;
+              }
+
+              /* Mantener las puntuaciones durante 5 segundos */
+              if ((HAL_GetTick() - tiempo_inicio_puntuaciones) >= TIEMPO_MOSTRAR_PUNTUACIONES)
+              {
+                  /* Comprobar si quedan preguntas en la partida */
+                  if (indice_pregunta + 1U < total_preguntas_partida)
+                  {
+                      /* Avanzar a la siguiente pregunta */
+                      indice_pregunta++;
+
+                      estado_actual = ESTADO_CARGAR_PREGUNTA;
+                  }
+                  else
+                  {
+                      /* Finalizar la partida */
+                      estado_actual = ESTADO_FIN_PARTIDA;
+                  }
+              }
+
+              break;
 
           case ESTADO_FIN_PARTIDA:
         	  break;
