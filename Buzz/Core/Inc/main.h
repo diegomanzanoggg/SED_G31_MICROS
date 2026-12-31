@@ -57,6 +57,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BTN_USER_OK_Pin GPIO_PIN_0
+#define BTN_USER_OK_GPIO_Port GPIOA
 #define BUZZ_J1_Pin GPIO_PIN_7
 #define BUZZ_J1_GPIO_Port GPIOE
 #define BUZZ_J1_EXTI_IRQn EXTI9_5_IRQn

@@ -18,10 +18,11 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include <stdio.h>
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include <stdio.h>
 #include "preguntas.h" //fichero del formato de preguntas
 #include "juego.h"  // Definición de los estados de la máquina del juego
 
@@ -170,9 +171,12 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  /*Prueba comprobar si respuesta seleccionada es correcta*/
-  while (1)
-  {
+while (1)
+{
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+
       /* Máquina de estados principal del juego */
       switch (estado_actual)
       {
@@ -387,19 +391,6 @@ int main(void)
 
               break;
 
-              /* Mostrar las puntuaciones acumuladas en la consola SWV.
-               * Esta información se utiliza para comprobar el funcionamiento
-               * del sistema de puntuación durante las pruebas.
-               */
-              printf("\r\nPUNTUACIONES ACTUALES\r\n");
-              printf("Jugador 1: %d puntos\r\n", puntos_j1);
-              printf("Jugador 2: %d puntos\r\n", puntos_j2);
-              fflush(stdout);
-
-              estado_actual = ESTADO_MOSTRAR_RESULTADO;
-
-              break;
-
           case ESTADO_CARGAR_PREGUNTA:
         	  pregunta_actual = preguntas[seleccion_preguntas[indice_pregunta]];
 
@@ -531,7 +522,7 @@ int main(void)
               /* Los demás estados se implementarán progresivamente */
               break;
       }
-  }  /* USER CODE END 3 */
+  /* USER CODE END 3 */
 }
 
 /**
@@ -593,6 +584,7 @@ static void MX_GPIO_Init(void)
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
+  __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
 
@@ -601,6 +593,12 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, LED_VERDE_Pin|LED_NARANJA_Pin|LED_ROJO_Pin|LED_AZUL_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin : BTN_USER_OK_Pin */
+  GPIO_InitStruct.Pin = BTN_USER_OK_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(BTN_USER_OK_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : BUZZ_J1_Pin BUZZ_J2_Pin */
   GPIO_InitStruct.Pin = BUZZ_J1_Pin|BUZZ_J2_Pin;
