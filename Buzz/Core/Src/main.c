@@ -119,6 +119,15 @@ uint8_t mostrar_resultado_pendiente = 0;
 /* Controla que las puntuaciones se impriman una sola vez */
 uint8_t mostrar_puntuaciones_pendiente = 0;
 
+/* Indica qué jugadores se han registrado. 0 = No registrado. 1 = Registrado.*/
+uint8_t jugador_activo[2] = {0, 0};
+
+/* Número de jugadores registrados */
+uint8_t num_jugadores = 0;
+
+/* Control para mostrar el mensaje inicial una sola vez */
+uint8_t mensaje_registro_pendiente = 1;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -183,26 +192,81 @@ while (1)
           /* =====================================================
            * ESTADO INICIO
            * ===================================================== */
-          case ESTADO_INICIO:
+      	  case ESTADO_INICIO:
 
-              indice_pregunta = 0;
-              puntos_j1 = 0;
-              puntos_j2 = 0;
+			  /* Reiniciar variables de la partida */
+				  indice_pregunta = 0;
+				  puntos_j1 = 0;
+				  puntos_j2 = 0;
 
-              /* carga de las preguntas de forma aleatoria */
-              total_preguntas_partida = Preguntas_Seleccionar(
-            		  seleccion_preguntas, PREGUNTAS_POR_PARTIDA, NIVEL_FACIL);
+			  /* Reiniciar registro de jugadores */
+				  jugador_activo[0] = 0;
+				  jugador_activo[1] = 0;
+				  num_jugadores = 0;
 
-              if (total_preguntas_partida > 0U){
-            	  estado_actual = ESTADO_CARGAR_PREGUNTA;
-              }
-              else{
-            	  estado_actual = ESTADO_FIN_PARTIDA;
-              }
+				  mensaje_registro_pendiente = 1;
 
-              break;
+			  /* Pasar al registro de jugadores */
+				  estado_actual = ESTADO_ESPERANDO_JUGADORES;
 
+          break;
 
+      	case ESTADO_ESPERANDO_JUGADORES:
+
+      	    /* Mostrar instrucciones una sola vez */
+      	    if (mensaje_registro_pendiente == 1)
+      	    {
+      	        printf("\r\nREGISTRO DE JUGADORES\r\n");
+      	        printf("Pulsa BUZZ para unirte.\r\n");
+      	        printf("Pulsa USER para comenzar.\r\n");
+
+      	        fflush(stdout);
+      	        mensaje_registro_pendiente = 0;
+      	    }
+
+      	    /* Registrar jugador 1 mediante su botón BUZZ */
+      	    if ((jugador_activo[0] == 0) &&
+      	        (HAL_GPIO_ReadPin(BUZZ_J1_GPIO_Port, BUZZ_J1_Pin) == GPIO_PIN_RESET))
+      	    {
+      	        jugador_activo[0] = 1;
+      	        num_jugadores++;
+
+      	        printf("Jugador 1 registrado\r\n");
+      	        fflush(stdout);
+      	    }
+
+      	    /* Registrar jugador 2 mediante su botón BUZZ */
+      	    if ((jugador_activo[1] == 0) &&
+      	        (HAL_GPIO_ReadPin(BUZZ_J2_GPIO_Port, BUZZ_J2_Pin) == GPIO_PIN_RESET))
+      	    {
+      	        jugador_activo[1] = 1;
+      	        num_jugadores++;
+
+      	        printf("Jugador 2 registrado\r\n");
+      	        fflush(stdout);
+      	    }
+
+      	    /* USER confirma el inicio si existe al menos un jugador */
+      	    if ((num_jugadores > 0) &&
+      	        (HAL_GPIO_ReadPin(BTN_USER_OK_GPIO_Port, BTN_USER_OK_Pin) == GPIO_PIN_SET))
+      	    {
+      	        /* Seleccionar preguntas para la partida */
+      	        total_preguntas_partida = Preguntas_Seleccionar(
+      	            seleccion_preguntas,
+      	            PREGUNTAS_POR_PARTIDA,
+      	            NIVEL_FACIL);
+
+      	        if (total_preguntas_partida > 0U)
+      	        {
+      	            estado_actual = ESTADO_CARGAR_PREGUNTA;
+      	        }
+      	        else
+      	        {
+      	            estado_actual = ESTADO_FIN_PARTIDA;
+      	        }
+      	    }
+
+      	    break;
 
           /* =====================================================
            * ESTADO PREGUNTA NORMAL
@@ -521,8 +585,12 @@ while (1)
           default:
               /* Los demás estados se implementarán progresivamente */
               break;
+
       }
-  /* USER CODE END 3 */
+
+    /* USER CODE END 3 */
+  }
+
 }
 
 /**
