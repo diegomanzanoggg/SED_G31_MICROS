@@ -283,7 +283,11 @@ while (1)
                * LECTURA DEL JUGADOR 1
                * --------------------------------------------- */
 
-              if ((respuesta_j1 == 0) && (pregunta_activa == 1))
+              /* Leer las respuestas del jugador 1 únicamente si está registrado, todavía no ha respondido y la pregunta sigue activa.
+               */
+              if ((jugador_activo[0] == 1) &&
+                  (respuesta_j1 == 0) &&
+                  (pregunta_activa == 1))
               {
                   if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
                   {
@@ -313,7 +317,11 @@ while (1)
                * LECTURA DEL JUGADOR 2
                * --------------------------------------------- */
 
-              if ((respuesta_j2 == 0) && (pregunta_activa == 1))
+              /* Leer las respuestas del jugador 2 únicamente si está registrado, todavía no ha respondido y la pregunta sigue activa.
+               */
+              if ((jugador_activo[1] == 1) &&
+                  (respuesta_j2 == 0) &&
+                  (pregunta_activa == 1))
               {
                   if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
                   {
@@ -343,8 +351,11 @@ while (1)
                * FINALIZACIÓN DE LA PREGUNTA
                * --------------------------------------------- */
 
-              /* Finalizar si ambos jugadores han respondido */
-              if ((respuesta_j1 != 0) && (respuesta_j2 != 0))
+              /* Finalizar cuando todos los jugadores registrados hayan respondido.
+               * Los jugadores no registrados no se tienen en cuenta.
+               */
+              if (((jugador_activo[0] == 0) || (respuesta_j1 != 0)) &&
+                  ((jugador_activo[1] == 0) || (respuesta_j2 != 0)))
               {
                   pregunta_activa = 0;
               }
@@ -411,11 +422,18 @@ while (1)
            * ===================================================== */
           case ESTADO_CALCULAR_PUNTOS:
 
-              /* Comprobar qué jugadores han acertado la pregunta */
-              if ((respuesta_j1 == pregunta_actual.correcta) &&
-                  (respuesta_j2 == pregunta_actual.correcta))
+              /* Comprobar si cada jugador está registrado y ha acertado */
+              uint8_t acierto_j1 = (jugador_activo[0] == 1) &&
+                                   (respuesta_j1 != 0) &&
+                                   (respuesta_j1 == pregunta_actual.correcta);
+
+              uint8_t acierto_j2 = (jugador_activo[1] == 1) &&
+                                   (respuesta_j2 != 0) &&
+                                   (respuesta_j2 == pregunta_actual.correcta);
+
+              /* Si ambos aciertan, asignar puntos según el tiempo */
+              if (acierto_j1 && acierto_j2)
               {
-                  /* Ambos han acertado: ordenar por tiempo de respuesta */
                   if (tiempo_respuesta_j1 < tiempo_respuesta_j2)
                   {
                       puntos_j1 += 3;
@@ -428,19 +446,19 @@ while (1)
                   }
                   else
                   {
-                      /* Empate: ambos reciben la máxima puntuación */
+                      /* Empate: ambos reciben 3 puntos */
                       puntos_j1 += 3;
                       puntos_j2 += 3;
                   }
               }
-              else if (respuesta_j1 == pregunta_actual.correcta)
+              else if (acierto_j1)
               {
-                  /* Solo el jugador 1 ha acertado */
+                  /* Solo J1 ha acertado */
                   puntos_j1 += 3;
               }
-              else if (respuesta_j2 == pregunta_actual.correcta)
+              else if (acierto_j2)
               {
-                  /* Solo el jugador 2 ha acertado */
+                  /* Solo J2 ha acertado */
                   puntos_j2 += 3;
               }
 
@@ -450,7 +468,7 @@ while (1)
               /* Preparar la impresión de la respuesta correcta */
               mostrar_resultado_pendiente = 1;
 
-              /* Pasar al estado que muestra la respuesta correcta */
+              /* Pasar al estado de mostrar resultado */
               estado_actual = ESTADO_MOSTRAR_RESULTADO;
 
               break;
