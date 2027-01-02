@@ -128,6 +128,35 @@ uint8_t num_jugadores = 0;
 /* Control para mostrar el mensaje inicial una sola vez */
 uint8_t mensaje_registro_pendiente = 1;
 
+/*Variables para preguntas BUZZ*/
+/* Jugador que ha ganado el turno en una pregunta rápida.
+ * 0 = Ninguno.
+ * 1 = Jugador 1.
+ * 2 = Jugador 2.
+ */
+volatile uint8_t jugador_buzz = 0;
+
+/* Indica si está permitido pulsar BUZZ.
+ * 0 = BUZZ deshabilitado.
+ * 1 = BUZZ habilitado.
+ */
+volatile uint8_t buzz_habilitado = 0;
+
+/* Jugadores excluidos de los rebotes por haber fallado. Se reservan tres posiciones para la versión definitiva.
+ */
+uint8_t jugador_excluido[3] = {0, 0, 0};
+
+/* Instante de inicio de la ventana de respuesta rápida */
+uint32_t tiempo_inicio_buzz = 0;
+
+/* Indica si hay que inicializar una nueva ventana BUZZ. También servirá para reiniciar el tiempo durante los rebotes.
+ */
+uint8_t iniciar_ventana_buzz = 1;
+/* Respuesta del jugador que ha ganado el turno BUZZ.
+ * 0 = Sin responder, 1=A, 2=B, 3=C, 4=D.
+ */
+uint8_t respuesta_rapida = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -497,15 +526,28 @@ while (1)
         	  HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_RESET);
         	  HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_RESET);
 
-        	  // reinicio de los tiempos al cargar una pregunta
+        	  /* Registrar el inicio de la pregunta */
         	  tiempo_inicio = HAL_GetTick();
-        	  estado_actual = ESTADO_PREGUNTA_NORMAL;
+
+        	  /* Prueba temporal: la primera pregunta será rápida */
+        	  if (indice_pregunta == 0)
+        	  {
+        	      /* Preparar la ventana BUZZ */
+        	      iniciar_ventana_buzz = 1;
+
+        	      estado_actual = ESTADO_PREGUNTA_RAPIDA;
+        	  }
+        	  else
+        	  {
+        	      /* El resto de preguntas serán normales */
+        	      estado_actual = ESTADO_PREGUNTA_NORMAL;
+        	  }
+
         	  break;
 
           case ESTADO_MOSTRAR_RESULTADO:
 
-              /* Mostrar la respuesta correcta una sola vez al entrar
-               * en este estado, durante los primeros instantes.
+              /* Mostrar la respuesta correcta una sola vez al entrar en este estado, durante los primeros instantes.
                */
               if (mostrar_resultado_pendiente == 1)
               {
@@ -590,6 +632,115 @@ while (1)
                   }
               }
 
+              break;
+
+          case ESTADO_PREGUNTA_RAPIDA:
+
+              /* Inicializar la ventana BUZZ una sola vez */
+              if (iniciar_ventana_buzz == 1)
+              {
+                  jugador_buzz = 0;
+                  buzz_habilitado = 1;
+
+                  /* Registrar el inicio de los 10 segundos */
+                  tiempo_inicio_buzz = HAL_GetTick();
+
+                  /* Encender LED naranja para indicar que se puede pulsar BUZZ */
+                  HAL_GPIO_WritePin(LED_NARANJA_GPIO_Port,
+                                    LED_NARANJA_Pin,
+                                    GPIO_PIN_SET);
+
+                  iniciar_ventana_buzz = 0;
+              }
+
+              /* Comprobar si alguien ha ganado el turno */
+              if (jugador_buzz != 0)
+              {
+                  /* Bloquear nuevas pulsaciones BUZZ */
+                  buzz_habilitado = 0;
+
+                  /* Apagar LED naranja */
+                  HAL_GPIO_WritePin(LED_NARANJA_GPIO_Port,
+                                    LED_NARANJA_Pin,
+                                    GPIO_PIN_RESET);
+
+                  /* Leer únicamente los botones del jugador que ganó el BUZZ */
+                  if (respuesta_rapida == 0)
+                  {
+                      if (jugador_buzz == 1)
+                      {
+                          /* Respuestas del jugador 1 */
+                          if (HAL_GPIO_ReadPin(RESP_A_J1_GPIO_Port, RESP_A_J1_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 1;
+                          else if (HAL_GPIO_ReadPin(RESP_B_J1_GPIO_Port, RESP_B_J1_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 2;
+                          else if (HAL_GPIO_ReadPin(RESP_C_J1_GPIO_Port, RESP_C_J1_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 3;
+                          else if (HAL_GPIO_ReadPin(RESP_D_J1_GPIO_Port, RESP_D_J1_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 4;
+                      }
+                      else if (jugador_buzz == 2)
+                      {
+                          /* Respuestas del jugador 2 */
+                          if (HAL_GPIO_ReadPin(RESP_A_J2_GPIO_Port, RESP_A_J2_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 1;
+                          else if (HAL_GPIO_ReadPin(RESP_B_J2_GPIO_Port, RESP_B_J2_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 2;
+                          else if (HAL_GPIO_ReadPin(RESP_C_J2_GPIO_Port, RESP_C_J2_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 3;
+                          else if (HAL_GPIO_ReadPin(RESP_D_J2_GPIO_Port, RESP_D_J2_Pin) == GPIO_PIN_RESET)
+                              respuesta_rapida = 4;
+                      }
+                  }
+
+                  /* Comprobar la respuesta rápida cuando el jugador haya contestado */
+                  if (respuesta_rapida != 0)
+                  {
+                      if (respuesta_rapida == pregunta_actual.correcta)
+                      {
+                          /* Respuesta correcta: sumar 3 puntos al ganador */
+                          if (jugador_buzz == 1)
+                          {
+                              puntos_j1 += 3;
+                          }
+                          else if (jugador_buzz == 2)
+                          {
+                              puntos_j2 += 3;
+                          }
+
+                          /* Señalizar el acierto */
+                          HAL_GPIO_WritePin(LED_VERDE_GPIO_Port, LED_VERDE_Pin, GPIO_PIN_SET);
+
+                          /* Finalizar la pregunta rápida */
+                          tiempo_inicio_resultado = HAL_GetTick();
+                          mostrar_resultado_pendiente = 1;
+                          estado_actual = ESTADO_MOSTRAR_RESULTADO;
+                      }
+                      else
+                      {
+                          /* Respuesta incorrecta: restar un punto */
+                          if (jugador_buzz == 1)
+                          {
+                              puntos_j1 -= 1;
+                              jugador_excluido[0] = 1;
+                          }
+                          else if (jugador_buzz == 2)
+                          {
+                              puntos_j2 -= 1;
+                              jugador_excluido[1] = 1;
+                          }
+
+                          /* Señalizar el error */
+                          HAL_GPIO_WritePin(LED_ROJO_GPIO_Port, LED_ROJO_Pin, GPIO_PIN_SET);
+
+                          /* El rebote se implementará en el siguiente paso. De momento, finalizar la pregunta tras el error.
+                           */
+                          tiempo_inicio_resultado = HAL_GetTick();
+                          mostrar_resultado_pendiente = 1;
+                          estado_actual = ESTADO_MOSTRAR_RESULTADO;
+                      }
+                  }
+              }
               break;
 
           case ESTADO_FIN_PARTIDA:
@@ -730,7 +881,31 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+/* Interrupción de los botones BUZZ. Registra únicamente al primer jugador que pulsa.*/
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    /* Solo aceptar BUZZ cuando esté habilitado y no haya ganador */
+    if ((buzz_habilitado == 1) && (jugador_buzz == 0))
+    {
+        /* Comprobar si ha pulsado el jugador 1 */
+        if ((GPIO_Pin == BUZZ_J1_Pin) &&
+            (jugador_activo[0] == 1) &&
+            (jugador_excluido[0] == 0))
+        {
+            jugador_buzz = 1;
+            buzz_habilitado = 0;
+        }
 
+        /* Comprobar si ha pulsado el jugador 2 */
+        else if ((GPIO_Pin == BUZZ_J2_Pin) &&
+                 (jugador_activo[1] == 1) &&
+                 (jugador_excluido[1] == 0))
+        {
+            jugador_buzz = 2;
+            buzz_habilitado = 0;
+        }
+    }
+}
 /* USER CODE END 4 */
 
 /**
